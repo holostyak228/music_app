@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:just_audio/just_audio.dart';
+import 'package:http/http.dart' as http;
+import 'dart:convert';
 
 void main() {
   runApp(const MusicApp());
@@ -27,99 +29,80 @@ class HomePage extends StatefulWidget {
 }
 
 class _HomePageState extends State<HomePage> {
+
+  final TextEditingController controller = TextEditingController();
   final player = AudioPlayer();
 
-  String? currentTrack;
-  bool playing = false;
+  List songs = [];
 
-  final tracks = [
-    "Night Drive",
-    "Deep Focus",
-    "LoFi Study",
-    "Morning Coffee",
-    "Synth City"
-  ];
+  Future searchMusic(String query) async {
 
-  Future playMusic(int index) async {
+    final url =
+        "https://itunes.apple.com/search?term=$query&entity=song&limit=20";
 
-    await player.setUrl(
-        "https://www.soundhelix.com/examples/mp3/SoundHelix-Song-1.mp3"
-    );
+    final response = await http.get(Uri.parse(url));
 
-    player.play();
+    final data = jsonDecode(response.body);
 
     setState(() {
-      currentTrack = tracks[index];
-      playing = true;
+      songs = data["results"];
     });
   }
 
-  pauseMusic() {
-    player.pause();
-
-    setState(() {
-      playing = false;
-    });
+  void playMusic(String url) async {
+    await player.setUrl(url);
+    player.play();
   }
 
   @override
   Widget build(BuildContext context) {
     return Scaffold(
+
       appBar: AppBar(
-        title: const Text("My Music"),
-        centerTitle: true,
-      ),
-      body: ListView.builder(
-        itemCount: tracks.length,
-        itemBuilder: (context, i) {
-          return ListTile(
-            leading: const Icon(Icons.music_note),
-            title: Text(tracks[i]),
-            trailing: IconButton(
-              icon: const Icon(Icons.play_arrow),
-              onPressed: () => playMusic(i),
-            ),
-          );
-        },
+        title: const Text("Music Search"),
       ),
 
-      bottomNavigationBar: currentTrack == null
-          ? null
-          : Container(
-        height: 70,
-        color: Colors.grey[900],
-        child: Row(
-          children: [
-            const SizedBox(width: 16),
-            const Icon(Icons.music_note),
-            const SizedBox(width: 10),
+      body: Column(
+        children: [
 
-            Expanded(
-              child: Text(
-                currentTrack!,
-                style: const TextStyle(fontSize: 16),
+          Padding(
+            padding: const EdgeInsets.all(10),
+            child: TextField(
+              controller: controller,
+              decoration: InputDecoration(
+                hintText: "Search music...",
+                suffixIcon: IconButton(
+                  icon: const Icon(Icons.search),
+                  onPressed: () {
+                    searchMusic(controller.text);
+                  },
+                ),
               ),
             ),
+          ),
 
-            IconButton(
-              icon: Icon(
-                playing ? Icons.pause : Icons.play_arrow,
-              ),
-              onPressed: () {
-                if (playing) {
-                  pauseMusic();
-                } else {
-                  player.play();
-                  setState(() {
-                    playing = true;
-                  });
-                }
+          Expanded(
+            child: ListView.builder(
+              itemCount: songs.length,
+              itemBuilder: (context, index) {
+
+                final song = songs[index];
+
+                return ListTile(
+                  leading: Image.network(song["artworkUrl100"]),
+                  title: Text(song["trackName"] ?? ""),
+                  subtitle: Text(song["artistName"] ?? ""),
+                  trailing: IconButton(
+                    icon: const Icon(Icons.play_arrow),
+                    onPressed: () {
+                      playMusic(song["previewUrl"]);
+                    },
+                  ),
+                );
               },
             ),
-
-            const SizedBox(width: 10)
-          ],
-        ),
+          )
+        ],
       ),
     );
   }
