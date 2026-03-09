@@ -4,17 +4,24 @@ import '../models/track.dart';
 
 class ApiService {
 
-  static Future<List<Track>> searchTracks(String query) async {
+  static Future<List<Track>> search(String query) async {
 
-    final url = "https://api.deezer.com/search?q=$query";
+    final url = Uri.parse(
+        "https://api.deezer.com/search?q=$query");
 
-    final response = await http.get(Uri.parse(url));
+    final response = await http.get(url);
 
-    final data = jsonDecode(response.body);
+    final data = json.decode(response.body);
 
-    List tracks = data["data"];
+    List list = data["data"];
 
-    return tracks.map((e) => Track.fromJson(e)).toList();
+    return list.map((e) => Track(
+      title: e["title"],
+      artist: e["artist"]["name"],
+      preview: e["preview"],
+      image: e["album"]["cover"],
+    )).toList();
+
   }
 
 }
