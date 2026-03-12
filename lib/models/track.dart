@@ -1,15 +1,26 @@
 class Track {
 
   final String title;
-  final String artist;
   final String preview;
-  final String image;
+  final String artist;
+  final String cover;
 
   Track({
     required this.title,
-    required this.artist,
     required this.preview,
-    required this.image,
+    required this.artist,
+    required this.cover,
   });
+
+  factory Track.fromJson(Map<String, dynamic> json) {
+
+    return Track(
+      title: json["title"] ?? "",
+      preview: json["preview"] ?? "",
+      artist: json["artist"]["name"] ?? "",
+      cover: json["album"]["cover_medium"] ?? "",
+    );
+
+  }
 
 }

@@ -6,21 +6,19 @@ class ApiService {
 
   static Future<List<Track>> search(String query) async {
 
-    final url = Uri.parse(
-        "https://api.deezer.com/search?q=$query");
+    final url = Uri.parse("https://api.deezer.com/search?q=$query");
 
     final response = await http.get(url);
 
-    final data = json.decode(response.body);
+    final jsonData = json.decode(response.body);
 
-    List list = data["data"];
+    final List tracks = jsonData["data"];
 
-    return list.map((e) => Track(
-      title: e["title"],
-      artist: e["artist"]["name"],
-      preview: e["preview"],
-      image: e["album"]["cover"],
-    )).toList();
+    List<Track> result = tracks.map<Track>((track) {
+      return Track.fromJson(track);
+    }).toList();
+
+    return result;
 
   }
 

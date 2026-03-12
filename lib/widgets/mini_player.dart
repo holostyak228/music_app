@@ -1,20 +1,13 @@
 import 'package:flutter/material.dart';
-import 'package:youtube_player_flutter/youtube_player_flutter.dart';
+import '../services/player_service.dart';
+import '../models/track.dart';
+import '../screens/player_screen.dart';
 
 class MiniPlayer extends StatefulWidget {
 
-  final YoutubePlayerController controller;
-  final String title;
-  final String artist;
-  final String image;
+  final Track track;
 
-  const MiniPlayer({
-    super.key,
-    required this.controller,
-    required this.title,
-    required this.artist,
-    required this.image,
-  });
+  const MiniPlayer({super.key, required this.track});
 
   @override
   State<MiniPlayer> createState() => _MiniPlayerState();
@@ -27,9 +20,9 @@ class _MiniPlayerState extends State<MiniPlayer> {
   void toggle() {
 
     if (playing) {
-      widget.controller.pause();
+      PlayerService.pause();
     } else {
-      widget.controller.play();
+      PlayerService.resume();
     }
 
     setState(() {
@@ -41,63 +34,81 @@ class _MiniPlayerState extends State<MiniPlayer> {
   @override
   Widget build(BuildContext context) {
 
-    return Container(
-      height: 70,
-      color: Colors.grey[900],
-      child: Row(
-        children: [
+    return GestureDetector(
 
-          const SizedBox(width: 10),
+      onTap: () {
 
-          Image.network(
-            widget.image,
-            width: 50,
-            height: 50,
-            fit: BoxFit.cover,
+        Navigator.push(
+          context,
+          MaterialPageRoute(
+            builder: (_) => PlayerScreen(track: widget.track),
           ),
+        );
 
-          const SizedBox(width: 10),
+      },
 
-          Expanded(
-            child: Column(
-              mainAxisAlignment: MainAxisAlignment.center,
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
+      child: Container(
 
-                Text(
-                  widget.title,
-                  style: const TextStyle(
-                    color: Colors.white,
-                    fontWeight: FontWeight.bold,
-                  ),
-                  overflow: TextOverflow.ellipsis,
-                ),
+        height: 70,
+        color: Colors.black,
 
-                Text(
-                  widget.artist,
-                  style: const TextStyle(
-                    color: Colors.white70,
-                    fontSize: 12,
-                  ),
-                ),
+        padding: const EdgeInsets.symmetric(horizontal: 10),
 
-              ],
+        child: Row(
+
+          children: [
+
+            Image.network(
+              widget.track.cover,
+              width: 50,
             ),
-          ),
 
-          IconButton(
-            icon: Icon(
-              playing ? Icons.pause : Icons.play_arrow,
+            const SizedBox(width: 10),
+
+            Expanded(
+
+              child: Column(
+
+                mainAxisAlignment: MainAxisAlignment.center,
+                crossAxisAlignment: CrossAxisAlignment.start,
+
+                children: [
+
+                  Text(
+                    widget.track.title,
+                    style: const TextStyle(color: Colors.white),
+                    overflow: TextOverflow.ellipsis,
+                  ),
+
+                  Text(
+                    widget.track.artist,
+                    style: const TextStyle(color: Colors.grey),
+                    overflow: TextOverflow.ellipsis,
+                  ),
+
+                ],
+
+              ),
+
             ),
-            color: Colors.white,
-            iconSize: 40,
-            onPressed: toggle,
-          ),
 
-          const SizedBox(width: 10),
+            IconButton(
 
-        ],
+              icon: Icon(
+                playing ? Icons.pause : Icons.play_arrow,
+                color: Colors.white,
+              ),
+
+              onPressed: toggle,
+
+            )
+
+          ],
+
+        ),
+
       ),
+
     );
 
   }

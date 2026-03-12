@@ -1,146 +1,108 @@
 import 'package:flutter/material.dart';
 import 'package:youtube_player_flutter/youtube_player_flutter.dart';
+import '../services/api_service.dart';
+import '../services/player_service.dart';
+import '../widgets/mini_player.dart';
+import '../models/track.dart';
 
-class PlayerScreen extends StatefulWidget {
-
-  final String videoId;
-  final String title;
-  final String artist;
-  final String image;
-
-  const PlayerScreen({
-    super.key,
-    required this.videoId,
-    required this.title,
-    required this.artist,
-    required this.image,
-  });
+class HomeScreen extends StatefulWidget{
+  const HomeScreen({super.key});
 
   @override
-  State<PlayerScreen> createState() => _PlayerScreenState();
+  State<HomeScreen> createState()=>_HomeScreenState();
 }
 
-class _PlayerScreenState extends State<PlayerScreen> {
+class _HomeScreenState extends State<HomeScreen>{
 
-  late YoutubePlayerController controller;
+  final TextEditingController searchController=TextEditingController();
 
-  @override
-  void initState() {
-    super.initState();
+  List<Track> tracks=[];
+  Track? currentTrack;
 
-    controller = YoutubePlayerController(
-      initialVideoId: widget.videoId,
-      flags: const YoutubePlayerFlags(
-        autoPlay: true,
-        mute: false,
-      ),
-    );
+  void search() async{
+
+    final result=await ApiService.search(searchController.text);
+
+    setState(()=>tracks=result);
+
+  }
+
+  void play(Track track,int index){
+
+    PlayerService.playTrack(tracks,index);
+
+    setState(()=>currentTrack=track);
+
   }
 
   @override
-  void dispose() {
-    controller.dispose();
-    super.dispose();
-  }
-
-  @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context){
 
     return Scaffold(
 
-      backgroundColor: Colors.black,
+      appBar:AppBar(title:const Text("Wave Music")),
 
-      body: Stack(
-        children: [
+      body:Column(
 
-          YoutubePlayer(
-            controller: controller,
+        children:[
+
+          if(PlayerService.controller!=null)
+            SizedBox(
+              height:1,
+              child:YoutubePlayer(
+                controller:PlayerService.controller!,
+              ),
+            ),
+
+          Padding(
+            padding:const EdgeInsets.all(10),
+            child:TextField(
+              controller:searchController,
+              decoration:InputDecoration(
+                hintText:"Search music",
+                suffixIcon:IconButton(
+                  icon:const Icon(Icons.search),
+                  onPressed:search,
+                ),
+              ),
+            ),
           ),
 
-          Container(
-            color: Colors.black.withOpacity(0.85),
+          Expanded(
+
+            child:ListView.builder(
+
+              itemCount:tracks.length,
+
+              itemBuilder:(context,index){
+
+                final track=tracks[index];
+
+                return ListTile(
+
+                  leading:Image.network(track.cover,width:50),
+
+                  title:Text(track.title),
+
+                  subtitle:Text(track.artist),
+
+                  onTap:(){
+                    play(track,index);
+                  },
+
+                );
+
+              },
+
+            ),
+
           ),
 
-          Column(
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: [
-
-              const SizedBox(height: 80),
-
-              Center(
-                child: ClipRRect(
-                  borderRadius: BorderRadius.circular(20),
-                  child: Image.network(
-                    widget.image,
-                    width: 250,
-                    height: 250,
-                    fit: BoxFit.cover,
-                  ),
-                ),
-              ),
-
-              const SizedBox(height: 30),
-
-              Text(
-                widget.title,
-                style: const TextStyle(
-                  color: Colors.white,
-                  fontSize: 22,
-                  fontWeight: FontWeight.bold,
-                ),
-                textAlign: TextAlign.center,
-              ),
-
-              const SizedBox(height: 10),
-
-              Text(
-                widget.artist,
-                style: const TextStyle(
-                  color: Colors.white70,
-                  fontSize: 16,
-                ),
-              ),
-
-              const SizedBox(height: 40),
-
-              Row(
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: [
-
-                  IconButton(
-                    icon: const Icon(Icons.skip_previous),
-                    color: Colors.white,
-                    iconSize: 40,
-                    onPressed: () {},
-                  ),
-
-                  const SizedBox(width: 20),
-
-                  IconButton(
-                    icon: const Icon(Icons.pause_circle),
-                    color: Colors.white,
-                    iconSize: 70,
-                    onPressed: () {
-                      controller.pause();
-                    },
-                  ),
-
-                  const SizedBox(width: 20),
-
-                  IconButton(
-                    icon: const Icon(Icons.skip_next),
-                    color: Colors.white,
-                    iconSize: 40,
-                    onPressed: () {},
-                  ),
-
-                ],
-              )
-
-            ],
-          )
+          if(currentTrack!=null)
+            MiniPlayer(track:currentTrack!)
 
         ],
+
       ),
 
     );
