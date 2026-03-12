@@ -10,13 +10,11 @@ class MusicApp extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-
     return MaterialApp(
-      title: "Music App",
       debugShowCheckedModeBanner: false,
+      title: "Wave Music",
       theme: ThemeData.dark(),
       home: const HomeScreen(),
     );
-
   }
 }
