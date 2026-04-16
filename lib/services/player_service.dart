@@ -1,121 +1,53 @@
-import 'package:youtube_player_flutter/youtube_player_flutter.dart';
+import 'package:just_audio/just_audio.dart';
 import 'youtube_service.dart';
+import '../models/track.dart';
 
 class PlayerService {
+  static final AudioPlayer _player = AudioPlayer();
+  static List<Track> playlist = [];
+  static int currentIndex = 0;
 
-  static YoutubePlayerController? controller;
+  static Future<void> playTrack(Track track) async {
+    try {
+      // 1. Ищем видео на YouTube через наш сервис
+      String? videoId = await YoutubeService.search("${track.title} ${track.artist}");
 
-  static List queue = [];
-  static int index = -1;
+      if (videoId != null) {
+        // 2. Получаем прямую аудио-ссылку (без видео)
+        String? audioUrl = await YoutubeService.getAudioUrl(videoId);
 
-  static final Map<String,String> cache = {};
-
-  static Future<String?> _getVideoId(String title,String artist) async {
-
-    final query="$artist $title";
-
-    if(cache.containsKey(query)){
-      return cache[query];
-    }
-
-    final videoId=await YoutubeService.search(query);
-
-    if(videoId!=null){
-      cache[query]=videoId;
-    }
-
-    return videoId;
-  }
-
-  static Future playTrack(List tracks,int i) async {
-
-    queue=tracks;
-    index=i;
-
-    final track=queue[index];
-
-    final videoId=await _getVideoId(track.title,track.artist);
-
-    if(videoId==null) return;
-
-    if(controller==null){
-
-      controller=YoutubePlayerController(
-        initialVideoId:videoId,
-        flags:const YoutubePlayerFlags(
-          autoPlay:true,
-          mute:false,
-          hideControls:true,
-        ),
-      );
-
-    }else{
-
-      controller!.load(videoId);
-
-    }
-
-    _preloadNext();
-
-  }
-
-  static Future next() async {
-
-    if(index+1>=queue.length) return;
-
-    index++;
-
-    final track=queue[index];
-
-    final videoId=await _getVideoId(track.title,track.artist);
-
-    if(videoId!=null){
-      controller!.load(videoId);
-    }
-
-    _preloadNext();
-
-  }
-
-  static Future previous() async {
-
-    if(index-1<0) return;
-
-    index--;
-
-    final track=queue[index];
-
-    final videoId=await _getVideoId(track.title,track.artist);
-
-    if(videoId!=null){
-      controller!.load(videoId);
-    }
-
-  }
-
-  static void pause(){
-    controller?.pause();
-  }
-
-  static void resume(){
-    controller?.play();
-  }
-
-  static Future _preloadNext() async {
-
-    if(index+1>=queue.length) return;
-
-    final next=queue[index+1];
-
-    final query="${next.artist} ${next.title}";
-
-    if(!cache.containsKey(query)){
-      final id=await YoutubeService.search(query);
-      if(id!=null){
-        cache[query]=id;
+        if (audioUrl != null) {
+          // 3. Загружаем в плеер с заголовками, чтобы избежать ошибки 403
+          await _player.setAudioSource(
+            AudioSource.uri(
+              Uri.parse(audioUrl),
+              headers: {
+                'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36',
+              },
+            ),
+          );
+          _player.play();
+        }
       }
+    } catch (e) {
+      print("Ошибка PlayerService: $e");
     }
-
   }
 
+  static void pause() => _player.pause();
+  static void resume() => _player.play();
+
+  static void next() {
+    if (currentIndex < playlist.length - 1) {
+      currentIndex++;
+      playTrack(playlist[currentIndex]);
+    }
+  }
+
+  static void previous() {
+    if (currentIndex > 0) {
+      currentIndex--;
+      playTrack(playlist[currentIndex]);
+    }
+  }
 }

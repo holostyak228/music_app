@@ -1,112 +1,105 @@
 import 'package:flutter/material.dart';
-import 'package:youtube_player_flutter/youtube_player_flutter.dart';
-import '../services/api_service.dart';
-import '../services/player_service.dart';
-import '../widgets/mini_player.dart';
 import '../models/track.dart';
+import '../services/player_service.dart';
 
-class HomeScreen extends StatefulWidget{
-  const HomeScreen({super.key});
+class PlayerScreen extends StatefulWidget {
+  final Track track;
+
+  const PlayerScreen({super.key, required this.track});
 
   @override
-  State<HomeScreen> createState()=>_HomeScreenState();
+  State<PlayerScreen> createState() => _PlayerScreenState();
 }
 
-class _HomeScreenState extends State<HomeScreen>{
-
-  final TextEditingController searchController=TextEditingController();
-
-  List<Track> tracks=[];
-  Track? currentTrack;
-
-  void search() async{
-
-    final result=await ApiService.search(searchController.text);
-
-    setState(()=>tracks=result);
-
-  }
-
-  void play(Track track,int index){
-
-    PlayerService.playTrack(tracks,index);
-
-    setState(()=>currentTrack=track);
-
-  }
+class _PlayerScreenState extends State<PlayerScreen> {
+  bool isPlaying = true;
 
   @override
-  Widget build(BuildContext context){
-
+  Widget build(BuildContext context) {
     return Scaffold(
-
-      appBar:AppBar(title:const Text("Wave Music")),
-
-      body:Column(
-
-        children:[
-
-          if(PlayerService.controller!=null)
-            SizedBox(
-              height:1,
-              child:YoutubePlayer(
-                controller:PlayerService.controller!,
-              ),
-            ),
-
-          Padding(
-            padding:const EdgeInsets.all(10),
-            child:TextField(
-              controller:searchController,
-              decoration:InputDecoration(
-                hintText:"Search music",
-                suffixIcon:IconButton(
-                  icon:const Icon(Icons.search),
-                  onPressed:search,
+      appBar: AppBar(
+        title: const Text("Сейчас играет"),
+        centerTitle: true,
+      ),
+      body: SingleChildScrollView( // Защита от RenderFlex overflowed (ошибки переполнения)
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 40),
+          child: Column(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              // Обложка трека с закругленными углами
+              ClipRRect(
+                borderRadius: BorderRadius.circular(20),
+                child: Image.network(
+                  widget.track.cover,
+                  width: MediaQuery.of(context).size.width * 0.8,
+                  height: MediaQuery.of(context).size.width * 0.8,
+                  fit: BoxFit.cover,
+                  // Заглушка на случай ошибки сети
+                  errorBuilder: (context, error, stackTrace) => Container(
+                    width: 300,
+                    height: 300,
+                    color: Colors.grey[900],
+                    child: const Icon(Icons.music_note, size: 100, color: Colors.white),
+                  ),
                 ),
               ),
-            ),
+              const SizedBox(height: 40),
+
+              // Название и исполнитель
+              Text(
+                widget.track.title,
+                style: const TextStyle(fontSize: 24, fontWeight: FontWeight.bold),
+                textAlign: TextAlign.center,
+              ),
+              const SizedBox(height: 8),
+              Text(
+                widget.track.artist,
+                style: TextStyle(fontSize: 18, color: Colors.grey[400]),
+                textAlign: TextAlign.center,
+              ),
+
+              const SizedBox(height: 50),
+
+              // Кнопки управления
+              Row(
+                mainAxisAlignment: MainAxisAlignment.spaceEvenly,
+                children: [
+                  IconButton(
+                    icon: const Icon(Icons.skip_previous, size: 40),
+                    onPressed: () => PlayerService.previous(),
+                  ),
+                  CircleAvatar(
+                    radius: 35,
+                    backgroundColor: Theme.of(context).primaryColor,
+                    child: IconButton(
+                      icon: Icon(
+                        isPlaying ? Icons.pause : Icons.play_arrow,
+                        size: 40,
+                        color: Colors.white,
+                      ),
+                      onPressed: () {
+                        setState(() {
+                          if (isPlaying) {
+                            PlayerService.pause();
+                          } else {
+                            PlayerService.resume();
+                          }
+                          isPlaying = !isPlaying;
+                        });
+                      },
+                    ),
+                  ),
+                  IconButton(
+                    icon: const Icon(Icons.skip_next, size: 40),
+                    onPressed: () => PlayerService.next(),
+                  ),
+                ],
+              ),
+            ],
           ),
-
-          Expanded(
-
-            child:ListView.builder(
-
-              itemCount:tracks.length,
-
-              itemBuilder:(context,index){
-
-                final track=tracks[index];
-
-                return ListTile(
-
-                  leading:Image.network(track.cover,width:50),
-
-                  title:Text(track.title),
-
-                  subtitle:Text(track.artist),
-
-                  onTap:(){
-                    play(track,index);
-                  },
-
-                );
-
-              },
-
-            ),
-
-          ),
-
-          if(currentTrack!=null)
-            MiniPlayer(track:currentTrack!)
-
-        ],
-
+        ),
       ),
-
     );
-
   }
-
 }

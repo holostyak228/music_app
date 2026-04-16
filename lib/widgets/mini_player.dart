@@ -1,12 +1,10 @@
 import 'package:flutter/material.dart';
-import '../services/player_service.dart';
 import '../models/track.dart';
+import '../services/player_service.dart';
 import '../screens/player_screen.dart';
 
 class MiniPlayer extends StatefulWidget {
-
   final Track track;
-
   const MiniPlayer({super.key, required this.track});
 
   @override
@@ -14,103 +12,87 @@ class MiniPlayer extends StatefulWidget {
 }
 
 class _MiniPlayerState extends State<MiniPlayer> {
+  bool isPlaying = true;
 
-  bool playing = true;
-
-  void toggle() {
-
-    if (playing) {
+  void togglePlay() {
+    if (isPlaying) {
       PlayerService.pause();
     } else {
       PlayerService.resume();
     }
-
     setState(() {
-      playing = !playing;
+      isPlaying = !isPlaying;
     });
-
   }
 
   @override
   Widget build(BuildContext context) {
-
     return GestureDetector(
-
       onTap: () {
-
         Navigator.push(
           context,
           MaterialPageRoute(
-            builder: (_) => PlayerScreen(track: widget.track),
+            builder: (context) => PlayerScreen(track: widget.track),
           ),
         );
-
       },
-
       child: Container(
-
         height: 70,
-        color: Colors.black,
-
-        padding: const EdgeInsets.symmetric(horizontal: 10),
-
+        decoration: BoxDecoration(
+          color: Colors.grey[900],
+          border: const Border(top: BorderSide(color: Colors.white12)),
+        ),
+        padding: const EdgeInsets.symmetric(horizontal: 15),
         child: Row(
-
           children: [
-
-            Image.network(
-              widget.track.cover,
-              width: 50,
+            // Маленькая обложка
+            ClipRRect(
+              borderRadius: BorderRadius.circular(5),
+              child: Image.network(
+                widget.track.cover,
+                width: 50,
+                height: 50,
+                fit: BoxFit.cover,
+              ),
             ),
+            const SizedBox(width: 15),
 
-            const SizedBox(width: 10),
-
+            // Название и автор
             Expanded(
-
               child: Column(
-
                 mainAxisAlignment: MainAxisAlignment.center,
                 crossAxisAlignment: CrossAxisAlignment.start,
-
                 children: [
-
                   Text(
                     widget.track.title,
-                    style: const TextStyle(color: Colors.white),
+                    style: const TextStyle(color: Colors.white, fontWeight: FontWeight.bold),
+                    maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                   ),
-
                   Text(
                     widget.track.artist,
-                    style: const TextStyle(color: Colors.grey),
+                    style: const TextStyle(color: Colors.grey, fontSize: 12),
+                    maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                   ),
-
                 ],
-
               ),
-
             ),
 
+            // Кнопки управления
             IconButton(
-
-              icon: Icon(
-                playing ? Icons.pause : Icons.play_arrow,
-                color: Colors.white,
-              ),
-
-              onPressed: toggle,
-
-            )
-
+              icon: Icon(isPlaying ? Icons.pause : Icons.play_arrow, color: Colors.white),
+              onPressed: togglePlay,
+            ),
+            IconButton(
+              icon: const Icon(Icons.skip_next, color: Colors.white),
+              onPressed: () {
+                PlayerService.next();
+              },
+            ),
           ],
-
         ),
-
       ),
-
     );
-
   }
-
 }
